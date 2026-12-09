@@ -1,4 +1,4 @@
-const CACHE = 'riz-studio-v7-1';
+const CACHE = 'riz-studio-v7-2';
 const MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'mp4-muxer.min.js', MUXER_URL];
 

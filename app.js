@@ -281,6 +281,36 @@
       id: 'rainClears',
       name: 'Hujan Reda',
       desc: 'Berteduh di emperan toko, awan membuka, pelangi muncul, melangkah keluar'
+    },
+    {
+      id: 'bedStare',
+      name: 'Bangun Tapi Tidak Bangun',
+      desc: 'POV menatap langit-langit, jam melompat, tangan mematikan alarm lalu jatuh lagi'
+    },
+    {
+      id: 'notifPile',
+      name: 'Notifikasi Menumpuk',
+      desc: 'POV jempol mendekat ke layar yang penuh pesan, berhenti sejengkal, lalu mundur'
+    },
+    {
+      id: 'coldMeal',
+      name: 'Makanan yang Dingin',
+      desc: 'POV sendok naik setengah jalan lalu turun, uap hilang, piring tetap penuh'
+    },
+    {
+      id: 'maskOn',
+      name: 'Memasang Topeng',
+      desc: 'Jari menarik senyum di cermin, keluar pintu baik-baik saja, bahu jatuh lagi'
+    },
+    {
+      id: 'mutedCrowd',
+      name: 'Ramai Tapi Senyap',
+      desc: 'Orang berlalu cepat dan teredam, tokoh nyaris tak bergerak di tengahnya'
+    },
+    {
+      id: 'smallCurtain',
+      name: 'Satu Hal Kecil',
+      desc: 'POV meraih tirai, tertahan, mencoba lagi, tirai terbuka sejengkal'
     }
   ];
 
@@ -447,7 +477,8 @@
       font: 'serif',
       textAnim: 'blurFocus',
       transition: 'erase',
-      scenes: ['kneelingSolitude', 'heavyBurden', 'wearyStride', 'emptyChair', 'hollowScribble', 'rainWalk', 'rooftopNight'],
+      scenes: ['kneelingSolitude', 'heavyBurden', 'wearyStride', 'emptyChair', 'hollowScribble', 'rainWalk', 'rooftopNight',
+        'bedStare', 'notifPile', 'coldMeal', 'maskOn', 'mutedCrowd', 'smallCurtain'],
       themes: ['noir', 'paperWhite', 'midnight'],
       weather: ['rain', 'none'],
       keywords: ['lelah', 'diam', 'pura-pura', 'bertahan', 'utuh'],
@@ -2497,6 +2528,12 @@
     hangingBridge: [[0, -0.55], [0.3, -0.4], [0.55, 0], [0.85, 0.5], [1, 0.8]],
     trainUnderBridge: [[0, -0.2], [0.3, 0.1], [0.7, -0.45], [0.85, -0.1], [1, 0.3]],
     packRoom: [[0, -0.5], [0.4, -0.4], [0.7, -0.1], [0.9, 0.3], [1, 0.5]],
+    bedStare: [[0, -0.6], [1, -0.75]],
+    notifPile: [[0, -0.4], [1, -0.7]],
+    coldMeal: [[0, -0.4], [1, -0.65]],
+    maskOn: [[0, -0.2], [0.45, 0.2], [0.75, 0.15], [0.85, -0.7], [1, -0.8]],
+    mutedCrowd: [[0, -0.5], [1, -0.8]],
+    smallCurtain: [[0, -0.6], [0.5, -0.55], [1, 0.1]],
     rainClears: [[0, -0.5], [0.45, -0.35], [0.62, 0.3], [0.9, 0.8], [1, 0.8]]
   };
   // momen tarikan napas dalam (lega, menyerah, atau memantapkan hati)
@@ -2504,7 +2541,7 @@
     rooftopNight: [0.5], beachTrace: [0.56], lampAlley: [0.52], hangingBridge: [0.28],
     trainUnderBridge: [0.74], packRoom: [0.72], rainClears: [0.62], paddyPath: [0.74],
     emptyChair: [0.5], rainWalk: [0.5], unsentChat: [0.55], nightWindow: [0.5],
-    lanternRelease: [0.3], openDoor: [0.55], climbStairs: [0.8]
+    lanternRelease: [0.3], openDoor: [0.55], climbStairs: [0.8], bedStare: [0.3, 0.66], coldMeal: [0.75], maskOn: [0.82], smallCurtain: [0.9]
   };
 
   function feelAt(engine, n) {
@@ -4470,7 +4507,8 @@
   // rasio persegi: sedikit lebih kecil dan lebih rendah agar tidak menabrak teks
   const bigScale = (w, h) => (h > w ? 1.35 : 1.12);
   const bigDrop = (w, h) => (h > w ? 0 : h * 0.06);
-  const BIG_ENGINES = new Set(['nightRide', 'mirrorSelf', 'forkedPath', 'unsentChat', 'sharedUmbrella']);
+  const BIG_ENGINES = new Set(['nightRide', 'mirrorSelf', 'forkedPath', 'unsentChat', 'sharedUmbrella',
+    'bedStare', 'notifPile', 'coldMeal', 'maskOn', 'mutedCrowd', 'smallCurtain']);
   const WARM_LIGHT = '#f5a623';
 
   // Seperti setupLineScene, lalu diperbesar dari titik tanah. Diakhiri satu ctx.restore().
@@ -4989,6 +5027,383 @@
     ctx.restore();
   }
 
+  // =========================================================================
+  // V7.2: 6 ADEGAN POV (sudut pandang tokoh). Perasaan lewat tindakan kecil yang tertahan.
+  // =========================================================================
+  const povBump = (n, c, wd) => Math.exp(-(((n - c) / wd) ** 2));
+  const povBreath = (s, phase) =>
+    ACT.level >= 1 ? Math.sin(ACT.t * 3) * 1.6 * s + ACT.sigh * 4 * s : Math.sin(phase * 2) * 1.4 * s;
+
+  function povVignette(w, h, theme, a) {
+    const c = theme.isLight ? '20,20,28' : '0,0,0';
+    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.22, w / 2, h / 2, Math.max(w, h) * 0.72);
+    g.addColorStop(0, `rgba(${c},0)`);
+    g.addColorStop(1, `rgba(${c},${a})`);
+    ctx.save();
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
+  function povLids(w, h, theme, k) {
+    if (k < 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= 0.9;
+    ctx.fillStyle = theme.isLight ? '#16161c' : '#000000';
+    ctx.fillRect(0, 0, w, h * 0.5 * k);
+    ctx.fillRect(0, h - h * 0.5 * k, w, h * 0.5 * k);
+    ctx.restore();
+  }
+
+  function povText(theme, str, x, y, size, alpha, s, align) {
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.fillStyle = theme.inkPrimary;
+    ctx.font = `500 ${size * s}px "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+
+  // lengan sendiri masuk dari bawah layar, ujung jari di (tx, ty)
+  function povHand(theme, s, fromX, baseY, tx, ty, curl) {
+    const mx = (fromX + tx) / 2;
+    const my = (baseY + ty) / 2;
+    const arm = () => {
+      ctx.moveTo(fromX - 16 * s, baseY);
+      ctx.quadraticCurveTo(mx - 22 * s, my, tx - 9 * s, ty + 6 * s);
+      ctx.quadraticCurveTo(tx, ty - (10 + 4 * curl) * s, tx + 9 * s, ty + 6 * s);
+      ctx.quadraticCurveTo(mx + 22 * s, my, fromX + 16 * s, baseY);
+    };
+    fillSoft(theme.bgMid, 1, arm);
+    ctx.beginPath();
+    arm();
+    ctx.stroke();
+    for (let i = 0; i < 3; i++) {
+      const fx = tx - 6 * s + i * 6 * s;
+      strokeLine(fx, ty + 6 * s, fx + (i - 1) * 1.5 * s, ty - (3 + (1 - curl) * 8) * s);
+    }
+  }
+
+  // 1. BANGUN TAPI TIDAK BANGUN: menatap langit-langit, jam melompat, tangan mematikan alarm lalu jatuh lagi
+  function renderBedStare(w, h, theme, phase, normT) {
+    const { cx, gy, s } = setupBigScene(w, h, theme, phase, normT);
+    ctx.translate(0, povBreath(s, phase));
+    strokeCircle(cx, gy - 170 * s, 14 * s);
+    strokeCircle(cx, gy - 170 * s, 8 * s);
+    ctx.save();
+    ctx.globalAlpha *= 0.5;
+    strokePoly([[cx + 60 * s, gy - 190 * s], [cx + 85 * s, gy - 165 * s], [cx + 78 * s, gy - 140 * s]], false);
+    ctx.restore();
+
+    const wx = cx - 105 * s;
+    const wy = gy - 150 * s;
+    ctx.beginPath();
+    ctx.roundRect(wx, wy, 52 * s, 78 * s, 3 * s);
+    ctx.stroke();
+    const sh = seg(normT, 0.05, 0.95);
+    const x0 = wx + 60 * s + sh * 95 * s;
+    const y0 = wy + 85 * s - sh * 50 * s;
+    fillSoft(WARM_LIGHT, 0.14 * (1 - 0.4 * sh), () => {
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x0 + 46 * s, y0 - 20 * s);
+      ctx.lineTo(x0 + 46 * s, y0 + 40 * s);
+      ctx.lineTo(x0, y0 + 60 * s);
+      ctx.closePath();
+    });
+
+    const mins = 420 + Math.round((375 * seg(normT, 0.1, 0.92)) / 5) * 5;
+    const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+    const mm = String(mins % 60).padStart(2, '0');
+    ctx.beginPath();
+    ctx.roundRect(cx + 52 * s, gy - 192 * s, 62 * s, 26 * s, 5 * s);
+    ctx.stroke();
+    povText(theme, `${hh}:${mm}`, cx + 83 * s, gy - 179 * s, 13, 0.9, s, 'center');
+
+    const r = Math.max(povBump(normT, 0.17, 0.05), povBump(normT, 0.46, 0.05));
+    const ring = normT < 0.12 || povBump(normT, 0.4, 0.04) > 0.4;
+    const jit = ring ? Math.sin(normT * 900) * 1.2 * s : 0;
+    ctx.beginPath();
+    ctx.roundRect(cx + 72 * s + jit, gy + 28 * s, 28 * s, 46 * s, 5 * s);
+    ctx.stroke();
+    if (ring) fillSoft(WARM_LIGHT, 0.35, () => ctx.roundRect(cx + 75 * s + jit, gy + 32 * s, 22 * s, 38 * s, 3 * s));
+    if (r > 0.02) {
+      ctx.save();
+      ctx.globalAlpha *= clamp01(r * 4);
+      povHand(theme, s, cx + 125 * s, gy + 130 * s, cx + 130 * s - 44 * s * r, gy + 110 * s - 66 * r * s, 1 - r);
+      ctx.restore();
+    }
+    ctx.beginPath();
+    ctx.moveTo(cx - 150 * s, gy + 100 * s);
+    ctx.quadraticCurveTo(cx, gy + 58 * s, cx + 150 * s, gy + 100 * s);
+    ctx.stroke();
+    ctx.restore();
+    const lid = 0.08 + 0.5 * Math.max(povBump(normT, 0.3, 0.03), povBump(normT, 0.66, 0.04), povBump(normT, 0.95, 0.05));
+    povLids(w, h, theme, lid);
+    povVignette(w, h, theme, 0.5);
+  }
+
+  // 2. NOTIFIKASI MENUMPUK: jempol mendekat, berhenti sejengkal dari layar, mundur
+  function renderNotifPile(w, h, theme, phase, normT) {
+    const { cx, gy, s } = setupBigScene(w, h, theme, phase, normT);
+    ctx.translate(0, povBreath(s, phase) * 0.6);
+    const pw = 120 * s;
+    const ph = 156 * s;
+    const px = cx - pw / 2;
+    const py = gy - 165 * s;
+    const body = () => ctx.roundRect(px, py, pw, ph, 14 * s);
+    fillSoft(theme.bgTop, 1, body);
+    ctx.beginPath();
+    body();
+    ctx.stroke();
+
+    const n = Math.round(1 + 22 * seg(normT, 0.1, 0.8));
+    povText(theme, `${n} belum dibaca`, px + 12 * s, py + 15 * s, 8.5, 0.9, s);
+    strokeLine(px, py + 26 * s, px + pw, py + 26 * s);
+    const shown = Math.min(5, Math.ceil(n / 4));
+    for (let i = 0; i < shown; i++) {
+      const y = py + 34 * s + i * 24 * s;
+      ctx.save();
+      ctx.globalAlpha *= 0.9 - i * 0.12;
+      ctx.beginPath();
+      ctx.roundRect(px + 8 * s, y, pw - 16 * s, 20 * s, 6 * s);
+      ctx.stroke();
+      ctx.globalAlpha *= 0.55;
+      strokeLine(px + 16 * s, y + 8 * s, px + (62 - i * 5) * s, y + 8 * s);
+      strokeLine(px + 16 * s, y + 14 * s, px + (92 - i * 8) * s, y + 14 * s);
+      ctx.restore();
+    }
+    strokeCircle(px + pw - 12 * s, py + 15 * s, 8 * s);
+    povText(theme, String(n), px + pw - 12 * s, py + 15 * s, 7, 1, s, 'center');
+
+    const dark = seg(normT, 0.82, 0.95);
+    if (dark > 0.005) fillSoft(theme.isLight ? '#141418' : '#000000', 0.95 * dark, body);
+
+    const near = 0.8 * povBump(normT, 0.38, 0.1) + 0.2 * povBump(normT, 0.68, 0.06);
+    const gap = 30 * s - 22 * s * near;
+    const tx = px + pw / 2 + Math.sin(normT * 40) * 1.2 * s;
+    ctx.lineWidth *= 1.1;
+    povHand(theme, s, cx + 50 * s, gy + 135 * s, tx, py + ph - 20 * s + gap, 0.4);
+    ctx.restore();
+    povVignette(w, h, theme, 0.35 + 0.3 * seg(normT, 0.5, 1));
+  }
+
+  // 3. MAKANAN YANG DINGIN: sendok naik setengah jalan lalu turun, uap menghilang
+  function renderColdMeal(w, h, theme, phase, normT) {
+    const { cx, gy, s } = setupBigScene(w, h, theme, phase, normT);
+    ctx.translate(0, povBreath(s, phase) * 0.7);
+    const py = gy + 30 * s;
+    ctx.beginPath();
+    ctx.ellipse(cx, py, 92 * s, 24 * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.save();
+    ctx.globalAlpha *= 0.5;
+    ctx.beginPath();
+    ctx.ellipse(cx, py, 62 * s, 15 * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(cx - 6 * s, py - 2 * s, 26 * s, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx + 34 * s, py - 1 * s, 12 * s, Math.PI * 1.1, Math.PI * 1.9);
+    ctx.stroke();
+
+    const steam = 0.7 * (1 - seg(normT, 0.1, 0.55));
+    if (steam > 0.02) {
+      ctx.save();
+      ctx.globalAlpha *= steam;
+      for (let i = 0; i < 3; i++) {
+        const sx = cx - 22 * s + i * 20 * s;
+        ctx.beginPath();
+        ctx.moveTo(sx, py - 26 * s);
+        ctx.bezierCurveTo(sx - 8 * s, py - 46 * s - Math.sin(phase * 3 + i) * 3 * s, sx + 8 * s, py - 60 * s, sx, py - 82 * s);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const lift = 0.55 * povBump(normT, 0.25, 0.07) + 0.5 * povBump(normT, 0.5, 0.07) + 0.3 * povBump(normT, 0.75, 0.06);
+    const tx = cx + 8 * s + Math.sin(normT * 70) * lift * 1.5 * s;
+    const ty = py + 14 * s - lift * 140 * s;
+    ctx.lineWidth *= 1.1;
+    povHand(theme, s, cx + 70 * s, gy + 140 * s, tx, ty + 10 * s, 0.7);
+    strokeLine(tx, ty, tx, ty - 24 * s);
+    ctx.beginPath();
+    ctx.ellipse(tx, ty - 30 * s, 6 * s, 8 * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    if (lift > 0.1) {
+      ctx.beginPath();
+      ctx.arc(tx, ty - 32 * s, 5 * s, Math.PI, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+    povVignette(w, h, theme, 0.35 + 0.3 * normT);
+  }
+
+  // 4. MEMASANG TOPENG: jari menarik senyum, keluar pintu "baik-baik saja", bahu jatuh lagi di balik pintu
+  function renderMaskOn(w, h, theme, phase, normT) {
+    const { cx, gy, s } = setupBigScene(w, h, theme, phase, normT);
+    ctx.translate(0, povBreath(s, phase) * 0.5);
+    const smile = clamp01(seg(normT, 0.18, 0.34) - seg(normT, 0.72, 0.8));
+    const fy = gy - 112 * s;
+    const my = fy + 12 * s;
+    ctx.beginPath();
+    ctx.ellipse(cx, gy - 100 * s, 66 * s, 92 * s, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    strokeCircle(cx, fy, 26 * s);
+    // mata lelah tetap sama, hanya mulut yang berubah
+    [-10, 10].forEach((dx) => {
+      ctx.beginPath();
+      ctx.arc(cx + dx * s, fy - 2 * s, 4 * s, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      ctx.save();
+      ctx.globalAlpha *= 0.4;
+      ctx.beginPath();
+      ctx.arc(cx + dx * s, fy + 3 * s, 5 * s, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.stroke();
+      ctx.restore();
+    });
+    ctx.beginPath();
+    ctx.moveTo(cx - 11 * s, my - 4 * s * smile);
+    ctx.quadraticCurveTo(cx, my + (3 - 13 * smile) * s, cx + 11 * s, my - 4 * s * smile);
+    ctx.stroke();
+    const droop = 1 - 0.8 * smile;
+    [-1, 1].forEach((d) => {
+      ctx.beginPath();
+      ctx.moveTo(cx + d * 52 * s, gy - 38 * s + droop * 14 * s);
+      ctx.quadraticCurveTo(cx + d * 32 * s, gy - 66 * s + droop * 7 * s, cx + d * 6 * s, gy - 80 * s);
+      ctx.stroke();
+    });
+
+    const p = seg(normT, 0.1, 0.2) * (1 - seg(normT, 0.3, 0.38));
+    if (p > 0.02) {
+      ctx.save();
+      ctx.globalAlpha *= clamp01(p * 3);
+      [-1, 1].forEach((d) => {
+        const ex = cx + d * (13 + (1 - p) * 26) * s;
+        const ey = my + 3 * s + (1 - p) * 36 * s;
+        strokeLine(ex, ey, ex + d * 14 * s, ey + 22 * s);
+      });
+      ctx.restore();
+    }
+
+    const open = seg(normT, 0.42, 0.52) * (1 - seg(normT, 0.7, 0.76));
+    const dx = cx + 92 * s;
+    ctx.beginPath();
+    ctx.roundRect(dx, gy - 150 * s, 44 * s, 150 * s, 2 * s);
+    ctx.stroke();
+    fillSoft(WARM_LIGHT, 0.3 * open, () => ctx.rect(dx + 3 * s, gy - 147 * s, 38 * s * open, 144 * s));
+    povText(theme, 'aku baik-baik aja', dx + 22 * s, gy - 164 * s, 8, open, s, 'center');
+    ctx.restore();
+    povVignette(w, h, theme, 0.4);
+  }
+
+  // 5. RAMAI TAPI SENYAP: orang berlalu cepat dan teredam, tokoh nyaris tak bergerak
+  function renderMutedCrowd(w, h, theme, phase, normT) {
+    const { cx, gy, s, left, right } = setupBigScene(w, h, theme, phase, normT);
+    const lv = ACT.level;
+    ACT.level = 0;
+    for (let i = 0; i < 7; i++) {
+      const sc = s * (0.7 + 0.12 * (i % 3));
+      const frac = (normT * (2 + (i % 3)) + i / 7) % 1;
+      const bx = left + frac * (right - left);
+      const wk = phase * 4 + i;
+      [0, 1, 2].forEach((k) => {
+        ctx.save();
+        ctx.globalAlpha *= [0.5, 0.22, 0.1][k];
+        drawLineHuman(bx - k * 9 * s, gy - 42 * sc, sc, {
+          leftLeg: 0.5 * Math.sin(wk), rightLeg: -0.5 * Math.sin(wk),
+          leftArm: -0.4 * Math.sin(wk), rightArm: 0.4 * Math.sin(wk), noFace: true
+        });
+        ctx.restore();
+      });
+    }
+    ACT.level = lv;
+    // suara teredam: lengkung putus-putus yang memudar
+    ctx.save();
+    ctx.setLineDash([2 * s, 5 * s]);
+    ctx.globalAlpha *= 0.4 * (1 - seg(normT, 0.15, 0.6));
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(cx + 8 * s, gy - 100 * s, (30 + i * 14) * s, -0.7, 0.7);
+      ctx.stroke();
+    }
+    ctx.restore();
+    const k = 1.15 * s;
+    drawLineHuman(cx, gy - 42 * k, k, {
+      lean: 0.02, headTilt: 0.16, leftArm: 0.06, rightArm: -0.06, leftElbow: 0.1, rightElbow: 0.1,
+      leftLeg: 0.05, rightLeg: -0.05, shadowY: gy + 2 * s
+    });
+    ctx.restore();
+    povVignette(w, h, theme, 0.35 + 0.3 * seg(normT, 0.2, 0.9));
+  }
+
+  // 6. SATU HAL KECIL: meraih tirai, tertahan, mencoba lagi, terbuka sejengkal
+  function renderSmallCurtain(w, h, theme, phase, normT) {
+    const { cx, gy, s } = setupBigScene(w, h, theme, phase, normT);
+    ctx.translate(0, povBreath(s, phase) * 0.6);
+    const top = gy - 175 * s;
+    const bot = gy - 45 * s;
+    const open = seg(normT, 0.6, 0.92);
+    const gap = 4 * s + 30 * s * open + 6 * s * povBump(normT, 0.46, 0.05);
+    const half = 52 * s;
+    ctx.beginPath();
+    ctx.rect(cx - half, top, half * 2, bot - top);
+    ctx.stroke();
+    const lit = 0.12 + 0.35 * open;
+    fillSoft(WARM_LIGHT, lit, () => ctx.rect(cx - gap / 2, top, gap, bot - top));
+    fillSoft(WARM_LIGHT, lit * 0.8, () => {
+      ctx.moveTo(cx - gap / 2, bot);
+      ctx.lineTo(cx + gap / 2, bot);
+      ctx.lineTo(cx + gap * 1.4, gy + 70 * s);
+      ctx.lineTo(cx - gap * 1.4, gy + 70 * s);
+      ctx.closePath();
+    });
+    [-1, 1].forEach((d) => {
+      const inner = cx + d * gap / 2;
+      const outer = cx + d * (half + 8 * s);
+      fillSoft(theme.bgMid, 1, () => ctx.rect(Math.min(inner, outer), top - 6 * s, Math.abs(outer - inner), bot - top + 12 * s));
+      ctx.beginPath();
+      ctx.rect(Math.min(inner, outer), top - 6 * s, Math.abs(outer - inner), bot - top + 12 * s);
+      ctx.stroke();
+      ctx.save();
+      ctx.globalAlpha *= 0.4;
+      for (let i = 1; i < 4; i++) {
+        const fx = inner + (outer - inner) * (i / 4);
+        strokeLine(fx, top, fx, bot);
+      }
+      ctx.restore();
+    });
+    if (open > 0.3) {
+      ctx.save();
+      ctx.globalAlpha *= 0.5 * open;
+      for (let i = 0; i < 6; i++) {
+        const mx = cx + Math.sin(phase * 2 + i * 1.7) * gap * 0.4;
+        const my = bot - ((phase * 14 + i * 23) % (bot - top - 10 * s));
+        strokeCircle(mx, my, 1.2 * s);
+      }
+      ctx.restore();
+    }
+
+    const A = 0.55 * povBump(normT, 0.2, 0.07);
+    const B = povBump(normT, 0.45, 0.08);
+    const C = seg(normT, 0.56, 0.62) * (1 - 0.6 * seg(normT, 0.94, 0.99));
+    const r = Math.max(A, B, C);
+    if (r > 0.02) {
+      const edge = cx + gap / 2 + 6 * s;
+      const tx = cx + 90 * s + (edge - cx - 90 * s) * r;
+      const ty = gy + 60 * s + (gy - 70 * s - gy - 60 * s) * r;
+      ctx.save();
+      ctx.globalAlpha *= clamp01(r * 4);
+      povHand(theme, s, cx + 95 * s, gy + 140 * s, tx, ty, 0.3 + 0.7 * Math.max(B, C));
+      ctx.restore();
+    }
+    ctx.restore();
+    povVignette(w, h, theme, 0.55 - 0.3 * open);
+  }
+
   // 5. PAYUNG DIBAGI: sendirian kehujanan -> seseorang datang membawa payung -> berjalan berdua
   function renderSharedUmbrella(w, h, theme, phase, normT) {
     const { cx, gy, s, left, right } = setupBigScene(w, h, theme, phase, normT);
@@ -5268,6 +5683,12 @@
     openDoor: 'wind',
     nightRide: 'night',
     unsentChat: 'night',
+    bedStare: 'wind',
+    notifPile: 'night',
+    coldMeal: 'wind',
+    maskOn: 'night',
+    mutedCrowd: 'wind',
+    smallCurtain: 'wind',
     forkedPath: 'wind',
     sharedUmbrella: 'rain',
     pierFishing: 'water',
@@ -7681,6 +8102,24 @@
       case 'unsentChat':
         renderUnsentChat(w, h, theme, phase, normT);
         break;
+      case 'bedStare':
+        renderBedStare(w, h, theme, phase, normT);
+        break;
+      case 'notifPile':
+        renderNotifPile(w, h, theme, phase, normT);
+        break;
+      case 'coldMeal':
+        renderColdMeal(w, h, theme, phase, normT);
+        break;
+      case 'maskOn':
+        renderMaskOn(w, h, theme, phase, normT);
+        break;
+      case 'mutedCrowd':
+        renderMutedCrowd(w, h, theme, phase, normT);
+        break;
+      case 'smallCurtain':
+        renderSmallCurtain(w, h, theme, phase, normT);
+        break;
       case 'sharedUmbrella':
         renderSharedUmbrella(w, h, theme, phase, normT);
         break;
@@ -9637,7 +10076,8 @@
 
   // --- Latar tambahan (dari V6.3) -------------------------------------------
   const INDOOR_ENGINES = new Set([
-    'midnightDesk', 'nightWindow', 'cafeReader', 'canvasPainter', 'candleMelt', 'emptyChair', 'openDoor', 'packRoom'
+    'midnightDesk', 'nightWindow', 'cafeReader', 'canvasPainter', 'candleMelt', 'emptyChair', 'openDoor', 'packRoom',
+    'bedStare', 'notifPile', 'coldMeal', 'maskOn', 'smallCurtain'
   ]);
   const FISH_ENGINES = new Set(['pierFishing', 'lakeRowing']);
   let backdropHook = null;
