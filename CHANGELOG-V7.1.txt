@@ -1,0 +1,25 @@
+RIZ STUDIO V7.1 — PENGHAYATAN TOKOH
+
+Tujuan: tokoh tidak lagi berupa garis kaku, tetapi terasa bernyawa dan ikut merasakan ceritanya.
+
+BARU (berlaku di semua adegan garis, lama maupun baru)
+1. Napas: dada naik turun pelan. Saat perasaan berat napas lebih lambat dan dalam.
+2. Kedip dan arah pandang: mata berkedip teratur. Pandangan turun saat berat, naik saat lega.
+3. Goyang halus: badan, kepala, dan tangan bergoyang kecil saat diam.
+4. Wajah berperasaan (tingkat Penuh): alis, mulut, dan air mata tipis saat sangat sedih; senyum kecil saat lega.
+5. Postur: bahu dan kepala jatuh saat berat, tegak saat lega.
+6. Tarikan napas dalam di momen penting (menyerah, lega, memantapkan hati).
+7. Cahaya perasaan: tepi layar menggelap saat berat, rona hangat saat lega.
+8. Gerak pegas pada gestur 8 cerita baru (menoleh ke langit, melambai, membuka tangan): sedikit melewati tujuan lalu mengendap. Di Jembatan Gantung ada tangan gemetar dan satu langkah mundur sebelum menyeberang.
+9. Setiap adegan punya alur perasaan sendiri. Contoh: Atap Malam dari sangat berat menuju lega, Hujan Reda dari murung menuju senang.
+
+PENGATURAN
+- Panel baru "Penghayatan Tokoh" di tab animasi, tiga tingkat:
+  Mati = tokoh polos seperti V7.0 | Halus = napas, kedip, goyang | Penuh = semua (bawaan).
+- Berlaku juga saat ekspor MP4 dan pada Tokoh Tetap.
+
+CATATAN
+- Adegan Cermin tetap memakai wajahnya sendiri.
+- Adegan sketsa arsir (gambar pensil) tidak berubah.
+- Service Worker cache: riz-studio-v7-1. Muat ulang dua kali setelah deploy.
+- Sudah diuji 720 render pada 48 adegan di tiga tingkat tanpa galat. Ekspor MP4 dan tampilan di HP asli tetap perlu dicoba di perangkat Anda.
